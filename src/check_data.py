@@ -1,13 +1,29 @@
-"""Scratch driver: extends every holding back in time and sanity-checks it."""
+"""Scratch driver: compares the real-holdings sleeve with the market stand-in."""
 
-from loaders import monthly_returns, TICKERS
-from extend import extend_returns
+import numpy as np
 
-for ticker in TICKERS:
-    real = monthly_returns(ticker)
-    full = extend_returns(real)
-    filled = full.iloc[: len(full) - len(real)]
-    ann_real = ((1 + real).prod() ** (12 / len(real)) - 1) * 100
-    ann_fill = ((1 + filled).prod() ** (12 / max(len(filled), 1)) - 1) * 100 if len(filled) else 0
-    print(f"{ticker:6} real {len(real):4}  filled {len(filled):4}  total {len(full):4}  "
-          f"ann. return real {ann_real:5.1f}%  filled {ann_fill:5.1f}%  worst filled month {filled.min() if len(filled) else 0:6.1%}")
+from loaders import load_french
+from funding import funding_split
+from sleeve import build_sleeve
+from simulate import replay
+
+sleeve, cash_s = build_sleeve()
+factors = load_french("F-F_Research_Data_Factors.csv")
+market = factors["Mkt-RF"] + factors["RF"]
+
+
+def ann_return(r):
+    return ((1 + r).prod() ** (12 / len(r)) - 1) * 100
+
+
+print("Months:", len(sleeve), "from", sleeve.index.min().date(), "to", sleeve.index.max().date())
+print(f"Sleeve : annual return {ann_return(sleeve):.1f}%, volatility {sleeve.std() * 12 ** 0.5 * 100:.1f}%")
+print(f"Market : annual return {ann_return(market):.1f}%, volatility {market.std() * 12 ** 0.5 * 100:.1f}%")
+print()
+
+split = funding_split()
+a, b = split["growth_2027"], split["growth_2028"]
+for name, series in (("Sleeve", sleeve), ("Market", market)):
+    v = replay(series.to_numpy(), cash_s.to_numpy(), a, b)
+    p5, p10, p50, p90 = np.percentile(v, [5, 10, 50, 90])
+    print(f"{name} value Jan 1, 2033: 5th {p5:,.0f}  10th {p10:,.0f}  median {p50:,.0f}  90th {p90:,.0f}")
