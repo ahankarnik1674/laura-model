@@ -1,22 +1,26 @@
-"""Scratch driver: stress-tests the plan with four historical crises."""
+"""Scratch driver: checks the $86K reserve against shorter slices of history."""
 
 from funding import funding_split
+from reserve import load_bonds, payment_coverage, PAYMENT, SCALE
 from sleeve import build_sleeve
-from simulate import stress_test
+from simulate import replay_adaptive
+import numpy as np
 
-sleeve, cash_s = build_sleeve()                  # pandas series with a date index
+RESERVE = 86_000
+
+sleeve, cash_s = build_sleeve()
+stock, cash = sleeve.to_numpy(), cash_s.to_numpy()
+
+cov = payment_coverage(load_bonds())
+gaps = list((PAYMENT - cov["cash"] / SCALE).clip(lower=0))
 split = funding_split()
 a, b = split["growth_2027"], split["growth_2028"]
 
-scenarios = {
-    "1929-32 Great Depression": ("1929-09-01", "1932-08-01"),
-    "2000-02 dot-com bust": ("2000-01-01", "2002-12-01"),
-    "2007-10 financial crisis": ("2007-10-01", "2010-09-01"),
-    "2020-22 pandemic + rate shock": ("2020-01-01", "2022-12-01"),
-}
-RESERVE = 86_000
-
-for name, window in scenarios.items():
-    months = len(sleeve.loc[window[0]:window[1]])
-    value, pledge = stress_test(sleeve, cash_s, window, a, b, RESERVE)
-    print(f"{name} ({months} months): sleeve ${value:,.0f}; pledge ${pledge:,.0f}; kept ${value - pledge:,.0f}")
+slices = (("Full history (since 1926)", None), ("Last 50 years", 50),
+          ("Last 40 years", 40), ("Last 30 years", 30))
+for label, years in slices:
+    s, c = (stock, cash) if years is None else (stock[-years * 12:], cash[-years * 12:])
+    unpaid, pledge = replay_adaptive(s, c, a, b, RESERVE, gaps)
+    p10, p50 = np.percentile(pledge, [10, 50])
+    print(f"{label:27} windows {len(unpaid):4}  payment missed {(unpaid > 0).mean():5.1%}  "
+          f"pledge 10th {p10:8,.0f}  median {p50:8,.0f}")
