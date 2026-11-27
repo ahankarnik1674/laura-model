@@ -1,18 +1,13 @@
-"""Scratch driver: checks the 8 holdings line up."""
+"""Scratch driver: fits factor models for the short-history stocks."""
 
-from loaders import all_returns
-from growth import cost_weights
+from loaders import monthly_returns
+from extend import fit_factor_model
 
-returns = all_returns()                   # one column per holding
-weights = cost_weights()
-
-print("Weights:", {t: round(w, 3) for t, w in weights.items()})
-print("Total weight:", round(sum(weights.values()), 4))
-print()
-print("Months of history per holding:")
-print(returns.count())
-print()
-common = returns.dropna()
-print("Months where ALL 8 exist:", len(common))
-print("From", common.index.min().date(), "to", common.index.max().date())
-
+for ticker in ("SPOT", "TEAM"):
+    fit = fit_factor_model(monthly_returns(ticker))
+    print(ticker)
+    print("  months used:", fit["months"])
+    print("  betas:", {k: round(v, 2) for k, v in fit["betas"].items()})
+    print("  alpha (monthly):", round(fit["alpha"], 4))
+    print("  residual std (monthly):", round(fit["resid_std"], 3))
+    print("  R-squared:", round(fit["r2"], 2))
