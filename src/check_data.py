@@ -1,29 +1,22 @@
-"""Scratch driver: compares the real-holdings sleeve with the market stand-in."""
+"""Scratch driver: stress-tests the plan with four historical crises."""
 
-import numpy as np
-
-from loaders import load_french
 from funding import funding_split
 from sleeve import build_sleeve
-from simulate import replay
+from simulate import stress_test
 
-sleeve, cash_s = build_sleeve()
-factors = load_french("F-F_Research_Data_Factors.csv")
-market = factors["Mkt-RF"] + factors["RF"]
-
-
-def ann_return(r):
-    return ((1 + r).prod() ** (12 / len(r)) - 1) * 100
-
-
-print("Months:", len(sleeve), "from", sleeve.index.min().date(), "to", sleeve.index.max().date())
-print(f"Sleeve : annual return {ann_return(sleeve):.1f}%, volatility {sleeve.std() * 12 ** 0.5 * 100:.1f}%")
-print(f"Market : annual return {ann_return(market):.1f}%, volatility {market.std() * 12 ** 0.5 * 100:.1f}%")
-print()
-
+sleeve, cash_s = build_sleeve()                  # pandas series with a date index
 split = funding_split()
 a, b = split["growth_2027"], split["growth_2028"]
-for name, series in (("Sleeve", sleeve), ("Market", market)):
-    v = replay(series.to_numpy(), cash_s.to_numpy(), a, b)
-    p5, p10, p50, p90 = np.percentile(v, [5, 10, 50, 90])
-    print(f"{name} value Jan 1, 2033: 5th {p5:,.0f}  10th {p10:,.0f}  median {p50:,.0f}  90th {p90:,.0f}")
+
+scenarios = {
+    "1929-32 Great Depression": ("1929-09-01", "1932-08-01"),
+    "2000-02 dot-com bust": ("2000-01-01", "2002-12-01"),
+    "2007-10 financial crisis": ("2007-10-01", "2010-09-01"),
+    "2020-22 pandemic + rate shock": ("2020-01-01", "2022-12-01"),
+}
+RESERVE = 86_000
+
+for name, window in scenarios.items():
+    months = len(sleeve.loc[window[0]:window[1]])
+    value, pledge = stress_test(sleeve, cash_s, window, a, b, RESERVE)
+    print(f"{name} ({months} months): sleeve ${value:,.0f}; pledge ${pledge:,.0f}; kept ${value - pledge:,.0f}")

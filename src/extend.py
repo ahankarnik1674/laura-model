@@ -30,7 +30,7 @@ def fit_factor_model(stock_returns):
 def extend_returns(real, seed=0):
     """Real returns where they exist; factor-based simulated returns for earlier months.
     Three cautious choices: alpha is zero, betas are shrunk toward the market, and the
-    company-specific noise is capped and bias-corrected so it does not drag returns down."""
+    company-specific noise is capped."""
     fit = fit_factor_model(real)
     factors = load_french("F-F_Research_Data_Factors.csv")
     early = factors[factors.index < real.index.min()]                 # months before real data
@@ -38,7 +38,7 @@ def extend_returns(real, seed=0):
     betas = (1 - SHRINK) * betas + SHRINK * np.array([1.0, 0.0, 0.0])
     noise_std = min(fit["resid_std"], MAX_NOISE)
     rng = np.random.default_rng(seed)                                 # fixed seed: repeatable
-    noise = rng.normal(0, noise_std, len(early)) + 0.5 * noise_std ** 2
+    noise = rng.normal(0, noise_std, len(early))
     filled = early["RF"].to_numpy() + early[FACTORS].to_numpy() @ betas + noise
     filled = pd.Series(np.clip(filled, -0.95, None), index=early.index)
     return pd.concat([filled, real])

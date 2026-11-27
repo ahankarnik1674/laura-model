@@ -83,3 +83,47 @@ def find_pledge(stock_returns, cash_returns, deposit_2027, deposit_2028, gaps, t
         if (unpaid > 0).mean() <= tolerance:    # still safe enough, so keep it
             best = pledge
     return best
+
+def adaptive_pledge(value, reserve):
+    """Pledge everything above the reserve (or 25% of the sleeve if that is larger)."""
+    kept = min(value, max(0.25 * value, reserve))
+    return value - kept
+
+
+def replay_adaptive(stock_returns, cash_returns, deposit_2027, deposit_2028, reserve, gaps):
+    """Like replay_full, but the pledge follows the adaptive rule.
+    Returns two arrays, one entry per window: the unpaid amount and the pledge."""
+    total = MONTHS + PAYOUT_MONTHS
+    n_windows = len(stock_returns) - total + 1
+    unpaid, pledges = [], []
+    for start in range(n_windows):
+        build = slice(start, start + MONTHS)
+        payout = slice(start + MONTHS, start + total)
+        value = run_plan(stock_returns[build], cash_returns[build], deposit_2027, deposit_2028)
+        pledge = adaptive_pledge(value, reserve)
+        unpaid.append(run_payout(stock_returns[payout], cash_returns[payout], value - pledge, gaps))
+        pledges.append(pledge)
+    return np.array(unpaid), np.array(pledges)
+
+
+def find_reserve(stock_returns, cash_returns, deposit_2027, deposit_2028, gaps, tolerance):
+    """Smallest reserve (in $1,000 steps) whose shortfall rate stays within tolerance."""
+    for reserve in range(0, 200_001, 1_000):
+        unpaid, _ = replay_adaptive(stock_returns, cash_returns, deposit_2027, deposit_2028, reserve, gaps)
+        if (unpaid > 0).mean() <= tolerance:
+            return reserve
+    return None
+
+def stress_test(stock_series, cash_series, scenario, deposit_2027, deposit_2028, reserve):
+    """Place a 36-month crisis in 2030-2032 and return the sleeve value on Jan 1, 2033
+    and the pledge the adaptive rule would allow."""
+    start, end = scenario
+    crisis_stock = stock_series.loc[start:end].to_numpy()
+    crisis_cash = cash_series.loc[start:end].to_numpy()
+    lead = MONTHS - len(crisis_stock)                       # months before the crisis
+    typical_stock = np.exp(np.log1p(stock_series).mean()) - 1      # geometric average month
+    typical_cash = np.exp(np.log1p(cash_series).mean()) - 1
+    build_stock = np.concatenate([np.full(lead, typical_stock), crisis_stock])
+    build_cash = np.concatenate([np.full(lead, typical_cash), crisis_cash])
+    value = run_plan(build_stock, build_cash, deposit_2027, deposit_2028)
+    return value, adaptive_pledge(value, reserve)
