@@ -7,11 +7,11 @@ Yearly gap (plan dollars): [15072, 15072, 15072, 15072, 7175, 5038, 4906, 3425, 
 Annual return 9.0%, volatility 23.6%
 Growth money put in: $103,733 (Jan 2027) + $36,031 (Jan 2028) = $139,764
 
-3. CHOSEN RESERVE: $86,000
+3. CHOSEN RESERVE: $90,000
 Windows tested: 1012
-Payment missed in 4.4% of windows (certainty 95.6%)
-Pledge: 10th $38,585, 25th $68,341, median $115,936, 75th $183,046, 90th $231,310
-Chance pledge is at least $90K: 65%
+Payment missed in 1.6% of windows (certainty 98.4%)
+Pledge: 10th $34,585, 25th $64,341, median $111,936, 75th $179,046, 90th $227,310
+Chance pledge is at least $90K: 62%
 
 4. RESERVE NEEDED FOR OTHER CERTAINTY TARGETS
 92%: reserve $84,000; pledge 10th $40,585, median $117,936
@@ -19,13 +19,13 @@ Chance pledge is at least $90K: 65%
 99%: reserve $92,000; pledge 10th $32,585, median $109,936
 
 5. STRESS TESTS (crisis placed in 2030-2032)
-1929-32 Great Depression: sleeve $142,358; pledge $56,358; kept $86,000
-2000-02 dot-com bust: sleeve $141,138; pledge $55,138; kept $86,000
-2007-10 financial crisis: sleeve $157,913; pledge $71,913; kept $86,000
-2020-22 pandemic + rate shock: sleeve $246,207; pledge $160,207; kept $86,000
+1929-32 Great Depression: sleeve $142,358; pledge $52,358; kept $90,000
+2000-02 dot-com bust: sleeve $141,138; pledge $51,138; kept $90,000
+2007-10 financial crisis: sleeve $157,913; pledge $67,913; kept $90,000
+2020-22 pandemic + rate shock: sleeve $246,207; pledge $156,207; kept $90,000
 
 6. SHORTER HISTORY CHECK
-Full history: 1012 windows; payment missed 4.4%; pledge 10th $38,585, median $115,936
-Last 50 years: 409 windows; payment missed 0.0%; pledge 10th $53,639, median $145,361
-Last 40 years: 289 windows; payment missed 0.0%; pledge 10th $46,458, median $116,501
-Last 30 years: 169 windows; payment missed 0.0%; pledge 10th $30,243, median $80,710
+Full history: 1012 windows; payment missed 1.6%; pledge 10th $34,585, median $111,936
+Last 50 years: 409 windows; payment missed 0.0%; pledge 10th $49,639, median $141,361
+Last 40 years: 289 windows; payment missed 0.0%; pledge 10th $42,458, median $112,501
+Last 30 years: 169 windows; payment missed 0.0%; pledge 10th $26,243, median $76,710
