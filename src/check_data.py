@@ -1,26 +1,25 @@
-"""Scratch driver: checks the $86K reserve against shorter slices of history."""
+"""Scratch driver: bootstrap results at several reserve sizes."""
+
+import numpy as np
 
 from funding import funding_split
 from reserve import load_bonds, payment_coverage, PAYMENT, SCALE
 from sleeve import build_sleeve
-from simulate import replay_adaptive
-import numpy as np
+from bootstrap import bootstrap
 
-RESERVE = 86_000
+RUNS = 500
 
 sleeve, cash_s = build_sleeve()
 stock, cash = sleeve.to_numpy(), cash_s.to_numpy()
-
 cov = payment_coverage(load_bonds())
 gaps = list((PAYMENT - cov["cash"] / SCALE).clip(lower=0))
 split = funding_split()
 a, b = split["growth_2027"], split["growth_2028"]
 
-slices = (("Full history (since 1926)", None), ("Last 50 years", 50),
-          ("Last 40 years", 40), ("Last 30 years", 30))
-for label, years in slices:
-    s, c = (stock, cash) if years is None else (stock[-years * 12:], cash[-years * 12:])
-    unpaid, pledge = replay_adaptive(s, c, a, b, RESERVE, gaps)
-    p10, p50 = np.percentile(pledge, [10, 50])
-    print(f"{label:27} windows {len(unpaid):4}  payment missed {(unpaid > 0).mean():5.1%}  "
-          f"pledge 10th {p10:8,.0f}  median {p50:8,.0f}")
+print(f"{'Reserve':>9} {'Median certainty':>17} {'5th pct':>8} {'>=94%':>6} {'Floor (median)':>15} {'Typical (median)':>17}")
+for reserve in (86_000, 88_000, 90_000, 92_000, 95_000, 98_000, 100_000):
+    res = bootstrap(stock, cash, a, b, reserve, gaps, runs=RUNS)
+    cert = 1 - res[:, 0]
+    print(f"{reserve:>9,} {np.median(cert):>17.1%} {np.percentile(cert, 5):>8.1%} {(cert >= 0.94).mean():>6.0%} "
+          f"{np.median(res[:, 1]):>15,.0f} {np.median(res[:, 2]):>17,.0f}")
+    
