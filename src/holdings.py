@@ -31,7 +31,7 @@ def holdings_table():
                      "type": kind, "amount": stock["cost"]})
     table = pd.DataFrame(rows)
     cash = PORTFOLIO - table["amount"].sum()                 # what is left of the $300,000
-    table.loc[len(table)] = {"identifier": "CASH", "name": "Cash, accrued interest and commissions",
+    table.loc[len(table)] = {"identifier": "CASH", "name": "Cash, accrued interest paid and commissions",
                              "type": "Cash", "amount": cash}
     table["percent"] = (table["amount"] / PORTFOLIO * 100).round(2)
     table.loc[table.index[-1], "percent"] = round(100 - table["percent"].iloc[:-1].sum(), 2)   # shown values total 100.00
